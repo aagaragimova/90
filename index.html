@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Word Order Game</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  text-align: center;
+  background: transparent;
+}
+
+#words, #answer {
+  margin: 20px;
+  min-height: 60px;
+  padding: 10px;
+}
+
+#words {
+  border: 2px dashed #b0b0b0;
+  border-radius: 12px;
+  background: #f9f9f9;
+}
+
+#answer {
+  border: 2px dashed #808080;
+  border-radius: 12px;
+  background: white;
+  transition: 0.2s;
+}
+
+#answer.correct {
+  border: 2px solid #4caf50;
+  background: #eaffea;
+}
+
+#answer.wrong {
+  border: 2px solid #e74c3c;
+  background: #ffecec;
+}
+
+.word {
+  margin: 8px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 10px;
+  background: #b0b0b0;
+  color: white;
+  cursor: grab;
+  font-size: 18px;
+  display: inline-block;
+}
+
+.word:active { cursor: grabbing; }
+
+.buttons button {
+  margin: 10px;
+  padding: 12px 20px;
+  border: none;
+  border-radius: 10px;
+  background: #808080;
+  color: white;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.buttons button:hover { background: #666666; }
+
+.finish { margin-top: 100px; }
+.finish h1 { color: #4caf50; font-size: 48px; }
+.finish button {
+  padding: 15px 25px;
+  font-size: 20px;
+  border: none;
+  border-radius: 12px;
+  background: #808080;
+  color: white;
+  cursor: pointer;
+}
+</style>
+</head>
+<body>
+
+<div id="game">
+  <h2 id="sentence-number"></h2>
+  <div id="words" ondragover="event.preventDefault()"></div>
+  <div id="answer" ondrop="drop(event)" ondragover="event.preventDefault()"></div>
+
+  <div class="buttons">
+    <button onclick="checkAnswer()">CHECK</button>
+    <button onclick="clearAnswer()">CLEAR</button>
+  </div>
+</div>
+
+<script>
+const initialHTML = `
+  <h2 id="sentence-number"></h2>
+  <div id="words" ondragover="event.preventDefault()"></div>
+  <div id="answer" ondrop="drop(event)" ondragover="event.preventDefault()"></div>
+  <div class="buttons">
+    <button onclick="checkAnswer()">CHECK</button>
+    <button onclick="clearAnswer()">CLEAR</button>
+  </div>
+`;
+
+const sentences = [
+  { words: ["I","am","happy"], correct: "I am happy" },
+  { words: ["She","is","my","friend"], correct: "She is my friend" },
+  { words: ["They","are","at","school"], correct: "They are at school" },
+  { words: ["He","is","a","doctor"], correct: "He is a doctor" },
+  { words: ["We","are","ready"], correct: "We are ready" },
+  { words: ["You","are","very","kind"], correct: "You are very kind" },
+  { words: ["It","is","cold","today"], correct: "It is cold today" },
+  { words: ["My","cat","is","small"], correct: "My cat is small" },
+  { words: ["The","children","are","tired"], correct: "The children are tired" },
+  { words: ["I","am","from","Ukraine"], correct: "I am from Ukraine" },
+  { words: ["The","book","is","interesting"], correct: "The book is interesting" },
+  { words: ["They","are","good","students"], correct: "They are good students" },
+  { words: ["She","is","in","the","garden"], correct: "She is in the garden" },
+  { words: ["We","are","best","friends"], correct: "We are best friends" },
+  { words: ["He","is","late"], correct: "He is late" }
+];
+
+let current = 0;
+let answerArr = [];
+
+function shuffle(arr){ return arr.sort(()=>Math.random()-0.5); }
+
+function loadSentence(){
+  answerArr = [];
+
+  if(current >= sentences.length){
+    document.getElementById("game").innerHTML =
+      `<div class='finish'><h1>🎉 WELL DONE!</h1><button onclick='restartGame()'>START AGAIN</button></div>`;
+    return;
+  }
+
+  const sentence = sentences[current];
+  const shuffled = shuffle([...sentence.words]);
+
+  document.getElementById("sentence-number").innerText =
+    `Sentence ${current+1} / ${sentences.length}`;
+
+  document.getElementById("words").innerHTML = "";
+  const answerDiv = document.getElementById("answer");
+  answerDiv.innerHTML = "";
+  answerDiv.classList.remove("correct","wrong");
+
+  shuffled.forEach(w=>{
+    const span = document.createElement("span");
+    span.className = "word";
+    span.draggable = true;
+    span.innerText = w;
+
+    span.ondragstart = (e)=>{
+      e.dataTransfer.setData("text", w);
+    };
+
+    document.getElementById("words").appendChild(span);
+  });
+}
+
+function drop(event){
+  const word = event.dataTransfer.getData("text");
+  answerArr.push(word);
+  renderAnswer();
+}
+
+function renderAnswer(){
+  const answerDiv = document.getElementById("answer");
+  answerDiv.innerHTML = "";
+
+  answerArr.forEach(w=>{
+    const span = document.createElement("span");
+    span.className = "word";
+    span.innerText = w;
+    answerDiv.appendChild(span);
+  });
+}
+
+function checkAnswer(){
+  const answerDiv = document.getElementById("answer");
+  const user = answerArr.join(" ");
+
+  if(user === sentences[current].correct){
+    answerDiv.classList.add("correct");
+    answerDiv.classList.remove("wrong");
+
+    setTimeout(()=>{
+      current++;
+      loadSentence();
+    }, 600);
+
+  } else {
+    answerDiv.classList.add("wrong");
+    answerDiv.classList.remove("correct");
+
+    setTimeout(()=>{
+      answerDiv.classList.remove("wrong");
+    }, 800);
+  }
+}
+
+function clearAnswer(){
+  answerArr = [];
+  loadSentence();
+}
+
+function restartGame(){
+  current = 0;
+  answerArr = [];
+
+  document.getElementById("game").innerHTML = initialHTML;
+  loadSentence();
+}
+
+loadSentence();
+</script>
+
+</body>
+</html>
